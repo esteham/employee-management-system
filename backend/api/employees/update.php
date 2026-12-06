@@ -2,6 +2,14 @@
 require_once '../config/init.php';
 require_once '../../classes/class_admin.php';
 
+if (!isset($_SESSION['user']) || !in_array($_SESSION['user']['role'], ['admin', 'hr'])) {
+    echo json_encode([
+            'success' => false, 
+            'message' => 'Unauthorized access.'
+        ]);
+    exit;
+}
+
 $admin = new Admin();
 $pdo = $admin->getPDO();
 
@@ -20,6 +28,11 @@ $department_id = $_POST['department_id'];
 try {
     if (isset($_FILES['image']) && $_FILES['image']['error'] === 0) {
         $uploadDir = '../../assets/uploads/employee/';
+
+        $ext = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            throw new Exception('Invalid image type.');
+        }
 
         if (!is_dir($uploadDir)){
             mkdir($uploadDir, 0755, true);
